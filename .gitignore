@@ -1,11 +1,11 @@
 # TLS certificates and private keys
 caddy/cert/
-*.pem
-*.key
-*.crt
-*.cer
-*.pfx
-*.p12
+# *.pem
+# *.key
+# *.crt
+# *.cer
+# *.pfx
+# *.p12
 
 # Runtime data and secrets
 api/data/

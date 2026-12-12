@@ -1,6 +1,6 @@
 services:
   web-front:
-    image: ghcr.io/mehranlabour/web-front:latest
+    image: ghcr.io/mondsoftltd/web-front:latest
     container_name: web-front
     restart: always
     networks:

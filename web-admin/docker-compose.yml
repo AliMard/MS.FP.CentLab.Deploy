@@ -1,6 +1,6 @@
 services:
   web-admin:
-    image: ghcr.io/mehranlabour/web-admin:latest
+    image: ghcr.io/mondsoftltd/web-admin:latest
     container_name: web-admin
     restart: always
     networks:

@@ -13,7 +13,7 @@ services:
       - centlab-net
 
   web-api:
-    image: ghcr.io/mehranlabour/web-api:latest
+    image: ghcr.io/mondsoftltd/web-api:latest
     container_name: web-api
     restart: always
     depends_on:

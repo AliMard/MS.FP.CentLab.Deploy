@@ -1,6 +1,6 @@
 services:
   web-front:
-    image: ghcr.io/mondsoftltd/web-front:latest
+    image: alimarddev/cent-web:latest
     container_name: web-front
     restart: always
     networks:

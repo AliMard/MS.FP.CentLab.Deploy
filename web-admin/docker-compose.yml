@@ -1,6 +1,6 @@
 services:
   web-admin:
-    image: ghcr.io/mondsoftltd/web-admin:latest
+    image: alimarddev/cent-admin:latest
     container_name: web-admin
     restart: always
     networks:

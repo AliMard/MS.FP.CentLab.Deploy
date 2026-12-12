@@ -1,0 +1,12 @@
+services:
+  web-admin:
+    image: ghcr.io/mehranlabour/web-admin:latest
+    container_name: web-admin
+    restart: always
+    networks:
+      - centlab-net
+
+networks:
+  centlab-net:
+    name: centlab-net
+    external: true

@@ -1,0 +1,12 @@
+services:
+  web-front:
+    image: ghcr.io/mehranlabour/web-front:latest
+    container_name: web-front
+    restart: always
+    networks:
+      - centlab-net
+
+networks:
+  centlab-net:
+    name: centlab-net
+    external: true

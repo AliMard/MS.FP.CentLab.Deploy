@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:alpine
+    container_name: centlab-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: centlab
+      POSTGRES_USER: centlab
+      POSTGRES_PASSWORD: change-this-postgres-password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - centlab-net
+
+  web-api:
+    image: ghcr.io/mehranlabour/web-api:latest
+    container_name: web-api
+    restart: always
+    depends_on:
+      - postgres
+    volumes:
+      - ./data:/var/lib/backup/data
+      - ./upload:/app/upload
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Host=centlab-postgres;Port=5432;Database=centlab;Username=centlab;Password=change-this-postgres-password
+      - JwtSettings__Secret=d38ijoyKUsadkugjasdasdsdfasd36gdsasada
+      - JwtSettings__Issuer=https://centlab_test.pgu.ac.ir/api
+      - JwtSettings__Audience=https://centlab_test.pgu.ac.ir
+      - JwtSettings__Expiry=86400
+    networks:
+      - centlab-net
+
+volumes:
+  postgres_data:
+
+networks:
+  centlab-net:
+    name: centlab-net
+    external: true

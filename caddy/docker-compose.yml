@@ -1,0 +1,25 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: centlab-caddy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./cert/fullchain.pem:/etc/caddy/certs/fullchain.pem:ro
+      - ./cert/private.key:/etc/caddy/certs/private.key:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - centlab-net
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  centlab-net:
+    name: centlab-net
+    external: true

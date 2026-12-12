@@ -17,8 +17,10 @@ if systemctl is-active --quiet systemd-resolved; then
 [Resolve]
 DNS=${DNS_PRIMARY} ${DNS_SECONDARY}
 FallbackDNS=10.202.10.202 10.202.10.102
+Domains=~.
 EOF
   systemctl restart systemd-resolved
+  resolvectl flush-caches || true
 else
   cp /etc/resolv.conf /etc/resolv.conf.bak 2>/dev/null || true
   cat > /etc/resolv.conf <<EOF
@@ -26,6 +28,9 @@ nameserver ${DNS_PRIMARY}
 nameserver ${DNS_SECONDARY}
 EOF
 fi
+
+echo "==> Verifying DNS resolution for download.docker.com..."
+getent ahostsv4 download.docker.com | head -n 2 || true
 
 echo "==> Updating Ubuntu packages..."
 export DEBIAN_FRONTEND=noninteractive

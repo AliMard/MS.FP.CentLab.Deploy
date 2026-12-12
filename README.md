@@ -2,7 +2,11 @@
 
 ## Prerequisites
 
-1. Create the shared Docker network once on the server:
+0. On a fresh Ubuntu server, run the setup script (configures anti-sanction DNS, updates Ubuntu, installs Docker & Compose, and creates `centlab-net`):
+   ```sh
+   sudo bash setup-server.sh
+   ```
+1. Or create the shared Docker network manually if Docker is already installed:
    ```sh
    docker network create centlab-net
    ```

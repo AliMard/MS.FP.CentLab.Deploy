@@ -60,11 +60,7 @@ apt-get install -y ca-certificates curl gnupg
 
 echo "==> Installing Docker Engine & Docker Compose plugin..."
 . /etc/os-release
-DOCKER_APT_URL="https://download.docker.com/linux/ubuntu"
-if ! curl -fsSLI "${DOCKER_APT_URL}/dists/${VERSION_CODENAME}/InRelease" >/dev/null 2>&1; then
-  echo "==> download.docker.com blocked/unreachable, trying ArvanCloud Docker mirror..."
-  DOCKER_APT_URL="https://mirror.arvancloud.ir/docker-ce/linux/ubuntu"
-fi
+DOCKER_APT_URL="https://mirror.arvancloud.ir/docker-ce/linux/ubuntu"
 
 if curl -fsSL "${DOCKER_APT_URL}/gpg" -o /tmp/docker.gpg; then
   install -m 0755 -d /etc/apt/keyrings
@@ -77,9 +73,14 @@ if curl -fsSL "${DOCKER_APT_URL}/gpg" -o /tmp/docker.gpg; then
     ${VERSION_CODENAME} stable" > /etc/apt/sources.list.d/docker.list
 
   apt-get update -y
-  apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  if ! apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin; then
+    echo "==> Docker CE mirror install failed, falling back to Ubuntu docker.io..."
+    rm -f /etc/apt/sources.list.d/docker.list
+    apt-get update -y
+    apt-get install -y docker.io docker-compose-v2
+  fi
 else
-  echo "==> External Docker repo unreachable, installing docker.io from Ubuntu repo..."
+  echo "==> ArvanCloud Docker mirror unreachable, installing docker.io from Ubuntu repo..."
   apt-get install -y docker.io docker-compose-v2
 fi
 

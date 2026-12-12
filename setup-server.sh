@@ -4,6 +4,7 @@ set -euo pipefail
 # Anti-sanction DNS servers (Shecan by default; override via DNS_PRIMARY / DNS_SECONDARY)
 DNS_PRIMARY="${DNS_PRIMARY:-178.22.122.100}"
 DNS_SECONDARY="${DNS_SECONDARY:-185.51.200.2}"
+USE_CUSTOM_DNS=true
 
 if [[ "${EUID}" -ne 0 ]]; then
   echo "Please run as root (e.g. sudo bash setup-server.sh)"
@@ -32,6 +33,7 @@ EOF
 }
 
 restore_dns() {
+  USE_CUSTOM_DNS=false
   if systemctl is-active --quiet systemd-resolved; then
     rm -f /etc/systemd/resolved.conf.d/anti-sanction.conf
     systemctl restart systemd-resolved
@@ -60,37 +62,46 @@ apt-get install -y ca-certificates curl gnupg
 
 echo "==> Installing Docker Engine & Docker Compose plugin..."
 . /etc/os-release
-DOCKER_APT_URL="https://mirror.arvancloud.ir/docker-ce/linux/ubuntu"
+DOCKER_INSTALLED=false
 
-if curl -fsSL "${DOCKER_APT_URL}/gpg" -o /tmp/docker.gpg; then
+for DOCKER_APT_URL in \
+  "https://mirrors.aliyun.com/docker-ce/linux/ubuntu" \
+  "https://mirror.arvancloud.ir/docker-ce/linux/ubuntu"; do
+  echo "==> Trying Docker repo: ${DOCKER_APT_URL}"
+  rm -f /tmp/docker.gpg /etc/apt/keyrings/docker.gpg /etc/apt/sources.list.d/docker.list
   install -m 0755 -d /etc/apt/keyrings
-  gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg < /tmp/docker.gpg
-  rm -f /tmp/docker.gpg
-  chmod a+r /etc/apt/keyrings/docker.gpg
 
-  echo \
-    "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] ${DOCKER_APT_URL} \
-    ${VERSION_CODENAME} stable" > /etc/apt/sources.list.d/docker.list
+  if curl -fsSL --connect-timeout 10 "${DOCKER_APT_URL}/gpg" -o /tmp/docker.gpg \
+    && gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg < /tmp/docker.gpg 2>/dev/null; then
+    rm -f /tmp/docker.gpg
+    chmod a+r /etc/apt/keyrings/docker.gpg
+    echo \
+      "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] ${DOCKER_APT_URL} \
+      ${VERSION_CODENAME} stable" > /etc/apt/sources.list.d/docker.list
 
-  apt-get update -y
-  if ! apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin; then
-    echo "==> Docker CE mirror install failed, falling back to Ubuntu docker.io..."
-    rm -f /etc/apt/sources.list.d/docker.list
-    apt-get update -y
-    apt-get install -y docker.io docker-compose-v2
+    if apt-get update -y && apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin; then
+      DOCKER_INSTALLED=true
+      break
+    fi
   fi
-else
-  echo "==> ArvanCloud Docker mirror unreachable, installing docker.io from Ubuntu repo..."
+done
+
+if [[ "${DOCKER_INSTALLED}" != "true" ]]; then
+  echo "==> Docker CE mirrors unavailable, installing docker.io and docker-compose-v2 from Ubuntu repo..."
+  rm -f /tmp/docker.gpg /etc/apt/sources.list.d/docker.list
+  apt-get update -y
   apt-get install -y docker.io docker-compose-v2
 fi
 
 echo "==> Configuring Docker daemon..."
-mkdir -p /etc/docker
-cat > /etc/docker/daemon.json <<EOF
+if [[ "${USE_CUSTOM_DNS}" == "true" ]]; then
+  mkdir -p /etc/docker
+  cat > /etc/docker/daemon.json <<EOF
 {
   "dns": ["${DNS_PRIMARY}", "${DNS_SECONDARY}"]
 }
 EOF
+fi
 
 systemctl enable docker
 systemctl restart docker
